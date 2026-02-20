@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hudson's Heart Run 💗</title>
+<style>
+  /* --- FONTS --- */
+  @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Sacramento&family=Nunito:wght@400;700;800&display=swap');
+
+  /* --- GLOBAL --- */
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Nunito',sans-serif;
+    background:#FFF5F0;
+    min-height:100vh;
+    overflow: hidden; /* No scrolling */
+    color:#4A3728;
+    touch-action: none; /* No zooming */
+  }
+
+  /* --- BACKGROUND --- */
+  body::before{
+    content:'';position:fixed;inset:0;
+    background:
+      radial-gradient(circle at 20% 20%,rgba(255,180,200,0.35) 0%,transparent 40%),
+      radial-gradient(circle at 80% 30%,rgba(220,200,240,0.25) 0%,transparent 35%),
+      radial-gradient(circle at 50% 80%,rgba(255,210,180,0.3) 0%,transparent 40%);
+    pointer-events:none;z-index:0;
+  }
+  body::after{
+    content:'';position:fixed;inset:0;
+    background-image:radial-gradient(circle,rgba(255,130,170,0.08) 1.5px,transparent 1.5px);
+    background-size:32px 32px;pointer-events:none;z-index:0;
+  }
+
+  /* ================= GAME UI (PHASE 1) ================= */
+  #game-wrapper {
+    position: absolute; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+
+  canvas {
+    background: rgba(255, 255, 255, 0.9);
+    border: 4px solid #FFB4C8;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    max-width: 95%; max-height: 75vh;
+    image-rendering: pixelated;
+  }
+
+  .game-ui {
+    position: absolute; top: 10px; width: 100%; padding: 0 20px;
+    display: flex; justify-content: space-between; pointer-events: none;
+    font-family: 'Nunito', sans-serif; font-weight: 800; color: #E84057; font-size: 18px; z-index: 101;
+  }
+  .ui-badge { background: #fff; padding: 8px 16px; border-radius: 20px; border: 2px solid #FFB4C8; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+  /* Screens */
+  .g-screen {
+    position: absolute; inset: 0; background: rgba(255,245,240,0.96);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 102; text-align: center; padding: 20px;
+  }
+  .hidden { display: none !important; }
+
+  .g-card {
+    background: #fff; padding: 30px; border-radius: 24px;
+    border: 3px solid #FFD6E0; max-width: 400px; width: 100%;
+    box-shadow: 0 10px 30px rgba(232, 64, 87, 0.15); animation: popUp 0.3s ease;
+  }
+  @keyframes popUp{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .g-btn {
+    background: linear-gradient(135deg,#FF8FAB,#E84057); color: #fff;
+    border: none; padding: 14px 32px; border-radius: 50px;
+    font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 15px;
+    transition: transform 0.2s;
+  }
+  .g-btn:active { transform: scale(0.95); }
+  
+  .avatar-upload {
+    width: 110px; height: 110px; border: 3px dashed #FF8FAB; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;
+    cursor: pointer; overflow: hidden; background: #fff; position: relative;
+  }
+  .avatar-upload img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-upload span { font-size: 14px; color: #FF8FAB; text-align: center; line-height: 1.2; font-weight: bold; }
+
+  /* Mobile Controls */
+  .controls {
+    position: absolute; bottom: 20px; display: grid;
+    grid-template-columns: 70px 70px 70px; gap: 5px; /* Larger hit area */
+    z-index: 101; pointer-events: none;
+  }
+  .c-btn {
+    width: 70px; height: 70px; background: rgba(255,255,255,0.7);
+    border: 2px solid #FFB4C8; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; cursor: pointer; pointer-events: auto;
+    color: #E84057; backdrop-filter: blur(4px);
+  }
+  .c-btn:active { background: #FFB4C8; color: #fff; transform: scale(0.95); }
+  .c-up { grid-column: 2; } .c-left { grid-column: 1; }
+  .c-down { grid-column: 2; } .c-right { grid-column: 3; }
+
+  /* Trivia Buttons */
+  .puzzle-opts button {
+    display: block; width: 100%; margin: 8px 0; padding: 12px;
+    background: #FFF0F5; border: 2px solid #FFD6E0; border-radius: 12px;
+    color: #4A3728; font-weight: bold; cursor: pointer; font-size: 16px;
+  }
+  .puzzle-opts button:hover { background: #FFE8EE; border-color: #E84057; }
+
+  /* ================= REWARD CSS (PHASE 2) ================= */
+  #reward-world { display: none; position: relative; z-index: 200; overflow-y: auto; height: 100vh; background: #FFF5F0; }
+
+  /* Provided Pinterest Styles */
+  .fh{position:fixed;z-index:0;pointer-events:none;opacity:0.12;animation:fhA linear infinite}
+  .fh::before{content:'♥';font-size:inherit;color:inherit}
+  .fh:nth-child(1){left:3%;font-size:22px;color:#FFB4C8;animation-duration:20s}
+  .fh:nth-child(2){left:14%;font-size:16px;color:#D4C0F0;animation-duration:26s;animation-delay:3s}
+  .fh:nth-child(3){left:28%;font-size:28px;color:#FFACC7;animation-duration:18s;animation-delay:1s}
+  .fh:nth-child(4){left:44%;font-size:14px;color:#FFD6E0;animation-duration:24s;animation-delay:5s}
+  .fh:nth-child(5){left:60%;font-size:20px;color:#FF8FAB;animation-duration:22s;animation-delay:2s}
+  .fh:nth-child(6){left:76%;font-size:18px;color:#FFDAB9;animation-duration:19s;animation-delay:4s}
+  .fh:nth-child(7){left:90%;font-size:24px;color:#FFB4C8;animation-duration:21s;animation-delay:6s}
+  @keyframes fhA{0%{transform:translateY(105vh) rotate(0)}100%{transform:translateY(-10vh) rotate(25deg)}}
+
+  #setup{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;z-index:1}
+  .setup-card{background:#fff;border-radius:24px;padding:36px 28px;max-width:500px;width:100%;text-align:center;box-shadow:0 2px 8px rgba(255,140,170,0.15),0 12px 40px rgba(80,50,40,0.06);border:2px solid #FFD6E0;position:relative;animation:popIn 0.5s cubic-bezier(.3,1.5,.6,1) both}
+  .setup-card h1{font-family:'Sacramento',cursive;font-size:32px;color:#E84057;margin-bottom:4px}
+  .setup-card .sub{font-family:'Caveat',cursive;font-size:17px;color:#8B7355;margin-bottom:20px;line-height:1.4}
+  .setup-card .sub b{color:#E84057}
+  .upload-zone{border:2px dashed #FFACC7;border-radius:16px;padding:28px 20px;margin-bottom:16px;cursor:pointer;transition:background 0.2s,border-color 0.2s;background:#FFF8F0}
+  .upload-zone:hover{background:#FFE8EE;border-color:#FF8FAB}
+  .upload-zone .uz-emoji{font-size:36px;margin-bottom:8px}
+  .upload-zone .uz-text{font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;color:#E84057}
+  .upload-zone .uz-sub{font-family:'Caveat',cursive;font-size:15px;color:#8B7355;margin-top:4px}
+  .preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+  .preview-item{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:3/4;background:#FFE8EE;border:1px solid #FFD6E0}
+  .preview-item img{width:100%;height:100%;object-fit:cover;display:block}
+  .preview-item .remove-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;background:rgba(232,64,87,0.85);color:#fff;border:none;border-radius:50%;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+  .photo-count{font-family:'Caveat',cursive;font-size:16px;color:#FF8FAB;margin-bottom:12px}
+  .start-btn{display:inline-block;font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;padding:14px 36px;border:none;border-radius:50px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#FF8FAB,#E84057);box-shadow:0 4px 18px rgba(255,68,100,0.3),0 0 0 3px #FFD6E0;transition:transform 0.2s,box-shadow 0.2s,opacity 0.2s}
+  .start-btn:disabled{opacity:0.4;transform:none;cursor:not-allowed}
+  .setup-tip{font-family:'Caveat',cursive;font-size:14px;color:#8B7355;margin-top:12px;opacity:0.6}
+  #s1{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px;position:relative;z-index:1}
+  #s1.active{display:flex}
+  .card{background:#fff;border-radius:24px;padding:40px 32px;max-width:440px;width:100%;text-align:center;box-shadow:0 2px 8px rgba(255,140,170,0.15),0 12px 40px rgba(80,50,40,0.06);position:relative;border:2px solid #FFD6E0;animation:popIn 0.5s cubic-bezier(.3,1.5,.6,1) both}
+  @keyframes popIn{0%{transform:scale(0.85) rotate(-2deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+  .washi{position:absolute;width:100px;height:24px;border-radius:2px;opacity:0.7}
+  .w1{top:-10px;left:24px;background:repeating-linear-gradient(45deg,#FFD6E0,#FFD6E0 4px,#FFACC7 4px,#FFACC7 8px);transform:rotate(-6deg)}
+  .w2{top:-8px;right:28px;background:repeating-linear-gradient(-45deg,#E8D5F5,#E8D5F5 4px,#D4C0F0 4px,#D4C0F0 8px);transform:rotate(4deg)}
+  .st{position:absolute;font-size:28px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.08));animation:stB 3s ease-in-out infinite}
+  .s1{top:-16px;left:50%;transform:translateX(-50%);font-size:32px;animation-name:stB1}
+  .s2{bottom:-14px;left:16px;font-size:22px;animation-delay:0.5s}
+  .s3{bottom:-14px;right:16px;font-size:22px;animation-delay:1s}
+  .s4{top:45%;right:-18px;animation-delay:0.3s}
+  .s5{top:45%;left:-18px;animation-delay:0.7s}
+  @keyframes stB{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes stB1{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
+  .bh{font-size:48px;margin-bottom:8px;animation:hp 1.4s ease-in-out infinite}
+  @keyframes hp{0%,100%{transform:scale(1)}20%{transform:scale(1.2)}40%{transform:scale(1)}60%{transform:scale(1.12)}}
+  .tl{font-family:'Caveat',cursive;font-size:18px;color:#FF8FAB}
+  .nl{font-family:'Sacramento',cursive;font-size:42px;color:#E84057;margin:4px 0 8px;line-height:1.1}
+  .hr{display:flex;justify-content:center;gap:6px;margin-bottom:16px}
+  .hd{width:8px;height:8px;background:#FF8FAB;border-radius:50%;animation:dp 0.3s both}
+  .hd:nth-child(1){animation-delay:0.1s;background:#FFD6E0}
+  .hd:nth-child(3){animation-delay:0.3s;background:#E84057}
+  .hd:nth-child(5){animation-delay:0.5s;background:#FFD6E0}
+  @keyframes dp{0%{transform:scale(0)}100%{transform:scale(1)}}
+  .qq{font-family:'Sacramento',cursive;font-size:38px;color:#FF4466;margin-bottom:8px}
+  .cs{font-family:'Caveat',cursive;font-size:17px;color:#8B7355;line-height:1.4;margin-bottom:20px}
+  .cs b{color:#E84057}
+  .by{display:inline-block;font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;padding:14px 36px;border:none;border-radius:50px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#FF8FAB,#E84057);box-shadow:0 4px 18px rgba(255,68,100,0.3),0 0 0 3px #FFD6E0;transition:transform 0.2s,box-shadow 0.2s}
+  .by:hover{transform:scale(1.06);box-shadow:0 6px 28px rgba(255,68,100,0.4),0 0 0 4px #FFD6E0}
+  .bn{display:inline-block;margin-top:10px;font-family:'Nunito',sans-serif;font-size:12px;color:#8B7355;opacity:0.4;background:none;border:1px dashed rgba(139,115,85,0.2);padding:5px 16px;border-radius:50px;cursor:pointer;position:relative;transition:transform 0.05s}
+  .dt{font-family:'Caveat',cursive;font-size:16px;color:#FF8FAB;min-height:22px;margin-top:8px}
+  #s2{display:none;position:relative;z-index:1;padding:20px 16px 40px;max-width:920px;margin:0 auto}
+  .g{column-count:2;column-gap:12px}
+  @media(min-width:680px){.g{column-count:3}}
+  .p{break-inside:avoid;margin-bottom:12px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 1px 8px rgba(80,50,40,0.05);border:1px solid rgba(255,214,224,0.5);opacity:0;transform:translateY(16px);transition:opacity 0.4s,transform 0.4s}
+  .p.v{opacity:1;transform:translateY(0)}
+  .p:hover{box-shadow:0 6px 24px rgba(255,140,170,0.18);transform:translateY(-2px)}
+  .ph{background:linear-gradient(135deg,#E84057,#FF8FAB,#FFD6E0);padding:24px 16px;text-align:center;color:#fff}
+  .ph h1{font-family:'Sacramento',cursive;font-size:32px;text-shadow:0 2px 6px rgba(0,0,0,0.1)}
+  .ph span{font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:0.8;display:block;margin-top:4px}
+  .pn{padding:20px;background:#FFF8F0;border:2px dashed #FFD6E0}
+  .pn .nh{font-family:'Caveat',cursive;font-size:14px;color:#FF8FAB;margin-bottom:6px}
+  .pn .nt{font-family:'Caveat',cursive;font-size:18px;line-height:1.5}
+  .pn .nt b{color:#E84057}
+  .pq{padding:20px;background:linear-gradient(135deg,#FFD6E0,#E8D5F5);text-align:center}
+  .pq p{font-family:'Caveat',cursive;font-size:17px;color:#4A3728;line-height:1.5}
+  .pf{padding:20px;background:#FFF5EB}
+  .pf .fl{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#FF8FAB;margin-bottom:6px}
+  .pf .ft{font-size:14px;line-height:1.5}
+  .pf .ft b{color:#E84057}
+  .pp{position:relative;overflow:hidden}
+  .pp img{width:100%;display:block;object-fit:cover;min-height:180px;background:linear-gradient(135deg,#FFD6E0,#FF8FAB)}
+  .pp .po{position:absolute;bottom:0;left:0;right:0;padding:24px 12px 12px;background:linear-gradient(transparent,rgba(26,10,16,0.8))}
+  .pp .po .pt{font-family:'Caveat',cursive;font-size:13px;color:#FFD6E0}
+  .pp .po .pc{font-family:'Sacramento',cursive;font-size:20px;color:#fff}
+  .pp .ps{position:absolute;top:8px;right:8px;font-size:22px;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.2))}
+  .pp .ps2{position:absolute;top:8px;left:8px;font-size:22px;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.2))}
+  .pb{padding:24px 20px;text-align:center;border:2px solid #FFACC7}
+  .pb .pe{font-size:40px;margin-bottom:8px}
+  .pb h2{font-family:'Sacramento',cursive;font-size:24px;color:#E84057;margin-bottom:8px}
+  .pb p{font-family:'Caveat',cursive;font-size:16px;color:#8B7355;line-height:1.5}
+  .tk{text-align:center;padding:20px;margin-top:12px}
+  .tk p{font-family:'Sacramento',cursive;font-size:26px;color:#E84057;min-height:40px;transition:opacity 0.4s}
+  .ft2{text-align:center;padding:24px}
+  .ft2 .fk{font-size:20px;letter-spacing:4px;margin-bottom:8px}
+  .ft2 p{font-family:'Caveat',cursive;font-size:16px;color:#8B7355}
+  .px{position:fixed;pointer-events:none;z-index:9999}
+  .pxf{top:-10px;animation:pxF linear forwards}
+  @keyframes pxF{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(100vh) rotate(600deg);opacity:0}}
+  .pxr{bottom:0;animation:pxR ease-out forwards}
+  @keyframes pxR{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-90vh) scale(0.2);opacity:0}}
+  .ct{position:fixed;pointer-events:none;z-index:999;font-size:12px;animation:ctA 0.8s ease-out forwards}
+  @keyframes ctA{0%{transform:scale(1) translateY(0);opacity:0.7}100%{transform:scale(0) translateY(-25px);opacity:0}}
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  
+  <div class="game-ui">
+    <div class="ui-badge">Level <span id="level-disp">1</span></div>
+    <div class="ui-badge">❤️ <span id="hearts-disp">0/3</span></div>
+  </div>
+
+  <canvas id="cv"></canvas>
+
+  <div id="g-start" class="g-screen">
+    <div class="g-card">
+      <h1 style="font-family:'Sacramento',cursive; font-size:42px; color:#E84057;">Hudson's Heart Run</h1>
+      <p style="margin:10px 0 20px;">Collect the hearts 💗. Avoid the bombs 💣.<br>Use buttons below to move!</p>
+      
+      <div class="avatar-upload" onclick="document.getElementById('p-up').click()">
+        <img id="p-prev" style="display:none">
+        <span id="p-txt">Tap to<br>Upload<br>Selfie</span>
+      </div>
+      <input type="file" id="p-up" accept="image/*" style="display:none" onchange="loadAvatar(this)">
+      
+      <button class="g-btn" id="btn-play" disabled onclick="startGame()">Start Game 🎮</button>
+    </div>
+  </div>
+
+  <div id="g-puzzle" class="g-screen hidden">
+    <div class="g-card">
+      <h2>Level Complete! 🌟</h2>
+      <p style="margin-bottom:15px;">Answer to unlock next level:</p>
+      <p id="puzzle-q" style="font-weight:bold; color:#E84057; margin-bottom:15px;"></p>
+      <div class="puzzle-opts" id="puzzle-opts"></div>
+    </div>
+  </div>
+
+  <div id="g-over" class="g-screen hidden">
+    <div class="g-card">
+      <h2>Ouch! 💥</h2>
+      <p>The ref blew the whistle!</p>
+      <button class="g-btn" onclick="restartLevel()">Try Again ↺</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="c-btn c-up">▲</div>
+    <div class="c-btn c-left">◀</div>
+    <div class="c-btn c-down">▼</div>
+    <div class="c-btn c-right">▶</div>
+  </div>
+</div>
+
+
+<div id="reward-world">
+  <div class="fh"></div><div class="fh"></div><div class="fh"></div><div class="fh"></div><div class="fh"></div><div class="fh"></div><div class="fh"></div>
+
+  <div id="setup">
+    <div class="setup-card">
+      <h1>💗 You Won! 💗</h1>
+      <div class="sub">Now, build the ultimate card for <b>Hudson Williams</b>!</div>
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+      <div class="upload-zone" id="uploadZone">
+        <div class="uz-emoji">📸</div>
+        <div class="uz-text">Tap to add photos</div>
+        <div class="uz-sub">Pick up to 9 of your fave pics 🩷</div>
+      </div>
+      <div class="preview-grid" id="previewGrid" style="display:none"></div>
+      <div class="photo-count" id="photoCount"></div>
+      <button class="start-btn" id="startBtn" disabled>Create Valentine 💌</button>
+    </div>
+  </div>
+
+  <div id="s1">
+    <div class="card">
+      <div class="washi w1"></div><div class="washi w2"></div>
+      <span class="st s1">💌</span><span class="st s2">🩷</span><span class="st s3">✨</span><span class="st s4">🧸</span><span class="st s5">🎀</span>
+      <div class="bh">💗</div>
+      <div class="tl">dear...</div>
+      <div class="nl">Hudson Williams</div>
+      <div class="hr"><div class="hd"></div><div class="hd"></div><div class="hd"></div><div class="hd"></div><div class="hd"></div></div>
+      <div class="qq">Will You Be My Valentine?</div>
+      <div class="cs">From one <b>Heated Rivalry</b> obsessed fan to the most beautiful <b>Shane Hollander</b> ever 🏒💕</div>
+      <div>
+        <button class="by" id="yB">✨ Yes please!! 💗 ✨</button><br>
+        <button class="bn" id="nB">hmm maybe not</button>
+        <div class="dt" id="dT"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="s2">
+    <div class="g" id="grd"></div>
+    <div class="tk"><p id="tP"></p></div>
+    <div class="ft2">
+      <div class="fk">💋 🩷 💌 🩷 💋</div>
+      <p>Happy Valentine's Day, Hudson Williams 💗</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= GAME LOGIC (PHASE 1) ================= */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W, H;
+let avatarImg = null;
+let gameActive = false;
+let level = 1;
+let heartsCollected = 0;
+let heartsNeeded = 3;
+
+// Entities
+let player = { x: 0, y: 0, s: 30, spd: 5 }; // Increased player speed for mobile feel
+let keys = { ArrowUp:false, ArrowDown:false, ArrowLeft:false, ArrowRight:false };
+let obstacles = []; // ONLY BOMBS
+let hearts = [];
+let traps = []; // Sticky honey
+
+// Trivia Data
+const questions = [
+  { q: "What is Hudson's Birthday?", a: ["Feb 13", "Dec 25"], c: 0 },
+  { q: "Which character does he play?", a: ["Ilya Rozanov", "Shane Hollander"], c: 1 },
+  { q: "What # jersey does he wear?", a: ["11", "68"], c: 0 },
+  { q: "He once carried the...", a: ["Stanley Cup", "Olympic Torch"], c: 1 },
+  { q: "Where is he from?", a: ["Kamloops", "Toronto"], c: 0 },
+  { q: "Shoe choice for Fashion Week?", a: ["Flat Boots", "Stilettos"], c: 0 }
+];
+
+// Setup Canvas
+function resize() {
+  W = cv.width = Math.min(window.innerWidth - 20, 420);
+  H = cv.height = Math.min(window.innerHeight - 140, 600);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Avatar Load
+function loadAvatar(inp) {
+  if (inp.files && inp.files[0]) {
+    let r = new FileReader();
+    r.onload = function(e) {
+      let img = new Image();
+      img.onload = function() {
+        avatarImg = img;
+        document.getElementById('p-prev').src = img.src;
+        document.getElementById('p-prev').style.display='block';
+        document.getElementById('p-txt').style.display='none';
+        document.getElementById('btn-play').disabled = false;
+      };
+      img.src = e.target.result;
+    }
+    r.readAsDataURL(inp.files[0]);
+  }
+}
+
+function startGame() {
+  document.getElementById('g-start').classList.add('hidden');
+  level = 1;
+  startLevel();
+  gameActive = true;
+  loop();
+}
+
+function startLevel() {
+  heartsCollected = 0;
+  heartsNeeded = 2 + level; 
+  document.getElementById('level-disp').innerText = level;
+  document.getElementById('hearts-disp').innerText = `0/${heartsNeeded}`;
+  
+  player.x = W/2; player.y = H/2;
+  
+  // Create Hearts
+  hearts = [];
+  for(let i=0; i<heartsNeeded; i++) {
+    hearts.push({
+      x: Math.random()*(W-40)+20,
+      y: Math.random()*(H-40)+20
+    });
+  }
+  
+  // Create Obstacles (BOMBS ONLY)
+  obstacles = [];
+  let obsCount = 3 + level; // Start with 4 bombs, add 1 per level
+  
+  // Slower speed multiplier for mobile playability
+  let speedMult = 1 + (level * 0.25); 
+  
+  for(let i=0; i<obsCount; i++) {
+    obstacles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      dx: (Math.random()-0.5) * speedMult * 1.5,
+      dy: (Math.random()-0.5) * speedMult * 1.5,
+      type: 0, // 0 = Bomb (Always)
+      size: 15 + Math.random() * 5
+    });
+  }
+
+  // Create Traps (Honey) from level 4+
+  traps = [];
+  if (level >= 4) {
+    traps.push({ x: Math.random()*(W-60), y: Math.random()*(H-60), w: 60, h: 60 });
+  }
+}
+
+function update() {
+  if (!gameActive) return;
+
+  // Move Player
+  let spd = player.spd;
+  // Check traps
+  for(let t of traps) {
+    if(player.x > t.x && player.x < t.x+t.w && player.y > t.y && player.y < t.y+t.h) {
+      spd = 1.5; // Slow down
+    }
+  }
+
+  if (keys.ArrowUp) player.y -= spd;
+  if (keys.ArrowDown) player.y += spd;
+  if (keys.ArrowLeft) player.x -= spd;
+  if (keys.ArrowRight) player.x += spd;
+
+  // Bounds
+  player.x = Math.max(15, Math.min(W-15, player.x));
+  player.y = Math.max(15, Math.min(H-15, player.y));
+
+  // Obstacles
+  for(let o of obstacles) {
+    o.x += o.dx; o.y += o.dy;
+    if(o.x < 0 || o.x > W) o.dx *= -1;
+    if(o.y < 0 || o.y > H) o.dy *= -1;
+    
+    // Collision (Forgiving hitbox: smaller than visual size)
+    let dist = Math.hypot(player.x - o.x, player.y - o.y);
+    // Hitbox logic: Player radius + Obstacle radius - BUFFER (5px)
+    if(dist < (player.s/2 + o.size - 5)) {
+      gameOver();
+    }
+  }
+
+  // Collect Hearts
+  for(let i=hearts.length-1; i>=0; i--) {
+    let h = hearts[i];
+    let dist = Math.hypot(player.x - h.x, player.y - h.y);
+    if(dist < 35) { // Generous pickup radius
+      hearts.splice(i, 1);
+      heartsCollected++;
+      document.getElementById('hearts-disp').innerText = `${heartsCollected}/${heartsNeeded}`;
+      if(heartsCollected >= heartsNeeded) {
+        levelUp();
+      }
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  // Traps
+  ctx.fillStyle = '#FFEB3B';
+  ctx.globalAlpha = 0.5;
+  for(let t of traps) ctx.fillRect(t.x, t.y, t.w, t.h);
+  ctx.globalAlpha = 1;
+
+  // Obstacles
+  for(let o of obstacles) {
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.size, 0, Math.PI*2);
+    ctx.fillStyle = '#333';
+    ctx.fill();
+    // Bomb fuse
+    ctx.font = "16px Arial";
+    ctx.fillText('💣', o.x-9, o.y+6);
+  }
+
+  // Hearts
+  ctx.font = '24px Arial';
+  for(let h of hearts) {
+    ctx.fillText('💗', h.x-12, h.y+8);
+  }
+
+  // Player
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.s/2, 0, Math.PI*2);
+  ctx.clip();
+  if(avatarImg) ctx.drawImage(avatarImg, player.x-15, player.y-15, 30, 30);
+  else { ctx.fillStyle='blue'; ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle = '#E84057';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function loop() {
+  update();
+  draw();
+  if(document.getElementById('game-wrapper').style.display !== 'none') requestAnimationFrame(loop);
+}
+
+function gameOver() {
+  gameActive = false;
+  document.getElementById('g-over').classList.remove('hidden');
+}
+
+function restartLevel() {
+  document.getElementById('g-over').classList.add('hidden');
+  startLevel();
+  gameActive = true;
+}
+
+function levelUp() {
+  gameActive = false;
+  if (level >= 7) {
+    // WIN GAME -> TRANSITION TO REWARD
+    document.getElementById('game-wrapper').style.display = 'none';
+    document.getElementById('reward-world').style.display = 'block';
+    return;
+  }
+
+  // Show Puzzle
+  let qData = questions[(level-1) % questions.length];
+  document.getElementById('puzzle-q').innerText = qData.q;
+  let div = document.getElementById('puzzle-opts');
+  div.innerHTML = '';
+  qData.a.forEach((ans, idx) => {
+    let btn = document.createElement('button');
+    btn.innerText = ans;
+    btn.onclick = function() {
+      if(idx === qData.c) {
+        level++;
+        document.getElementById('g-puzzle').classList.add('hidden');
+        startLevel();
+        gameActive = true;
+      } else {
+        this.style.background = 'red';
+        this.style.color = 'white';
+        setTimeout(()=>alert("Try again!"), 100);
+      }
+    };
+    div.appendChild(btn);
+  });
+  document.getElementById('g-puzzle').classList.remove('hidden');
+}
+
+// Mobile Controls Logic
+document.querySelectorAll('.c-btn').forEach(b => {
+  b.addEventListener('touchstart', (e) => { e.preventDefault(); 
+    if(b.classList.contains('c-up')) keys.ArrowUp = true;
+    if(b.classList.contains('c-down')) keys.ArrowDown = true;
+    if(b.classList.contains('c-left')) keys.ArrowLeft = true;
+    if(b.classList.contains('c-right')) keys.ArrowRight = true;
+  });
+  b.addEventListener('touchend', (e) => { e.preventDefault();
+    keys.ArrowUp = keys.ArrowDown = keys.ArrowLeft = keys.ArrowRight = false;
+  });
+  // Mouse fallback for PC testing
+  b.addEventListener('mousedown', (e) => {
+    if(b.classList.contains('c-up')) keys.ArrowUp = true;
+    if(b.classList.contains('c-down')) keys.ArrowDown = true;
+    if(b.classList.contains('c-left')) keys.ArrowLeft = true;
+    if(b.classList.contains('c-right')) keys.ArrowRight = true;
+  });
+  b.addEventListener('mouseup', (e) => {
+    keys.ArrowUp = keys.ArrowDown = keys.ArrowLeft = keys.ArrowRight = false;
+  });
+});
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+
+/* ================= REWARD LOGIC (USER PROVIDED) ================= */
+var userPhotos = []; 
+var fileInput = document.getElementById('fileInput');
+var uploadZone = document.getElementById('uploadZone');
+var previewGrid = document.getElementById('previewGrid');
+var photoCount = document.getElementById('photoCount');
+var startBtn = document.getElementById('startBtn');
+
+uploadZone.addEventListener('click', function(){ fileInput.click(); });
+
+fileInput.addEventListener('change', function(e){
+  var files = e.target.files;
+  for(var i=0; i<files.length; i++){
+    if(userPhotos.length >= 9) break;
+    (function(file){
+      var reader = new FileReader();
+      reader.onload = function(ev){
+        userPhotos.push(ev.target.result);
+        renderPreviews();
+      };
+      reader.readAsDataURL(file);
+    })(files[i]);
+  }
+  fileInput.value = '';
+});
+
+function renderPreviews(){
+  previewGrid.style.display = 'grid';
+  previewGrid.innerHTML = '';
+  for(var i=0; i<userPhotos.length; i++){
+    var div = document.createElement('div');
+    div.className = 'preview-item';
+    div.innerHTML = '<img src="'+userPhotos[i]+'" alt="photo '+(i+1)+'"><button class="remove-btn" data-idx="'+i+'">✕</button>';
+    previewGrid.appendChild(div);
+  }
+  if(userPhotos.length < 9){
+    var addMore = document.createElement('div');
+    addMore.className = 'preview-empty';
+    addMore.textContent = '+';
+    addMore.addEventListener('click', function(){ fileInput.click(); });
+    previewGrid.appendChild(addMore);
+  }
+  var removeBtns = previewGrid.querySelectorAll('.remove-btn');
+  for(var j=0; j<removeBtns.length; j++){
+    removeBtns[j].addEventListener('click', function(e){
+      e.stopPropagation();
+      var idx = parseInt(this.getAttribute('data-idx'));
+      userPhotos.splice(idx, 1);
+      renderPreviews();
+    });
+  }
+  photoCount.textContent = userPhotos.length + '/9 photos added ' + (userPhotos.length >= 3 ? '✨' : '(add at least 3)');
+  startBtn.disabled = userPhotos.length < 3;
+  if(userPhotos.length > 0){
+    uploadZone.querySelector('.uz-text').textContent = 'Tap to add more';
+    uploadZone.querySelector('.uz-sub').textContent = (9 - userPhotos.length) + ' slots remaining 🩷';
+  }
+}
+
+startBtn.addEventListener('click', function(){
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('s1').classList.add('active');
+});
+
+var lt=0;
+document.addEventListener('mousemove',function(e){
+  if(Date.now()-lt<130)return;lt=Date.now();
+  var d=document.createElement('div');d.className='ct';
+  d.textContent=['💗','✨','🩷','♥'][Math.floor(Math.random()*4)];
+  d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';
+  document.body.appendChild(d);setTimeout(function(){d.remove()},800);
+});
+
+var dn=0;
+var dm=["Hudson's puppy eyes are looking at you rn 🥺","Shane Hollander would NEVER say no...","You're breaking a Valentine's baby's heart 💔","The Heated Rivalry fandom is watching 👀","He literally carried the Olympic torch for you!!","His microexpressions are showing disappointment","Even Ilya would say yes to this face 🥺","He walked a RUNWAY. In flat boots. For you.","Just say yes bestie it's giving destiny ✨","Shane's face rn: 😐 (but like, beautifully)"];
+document.getElementById('nB').addEventListener('mouseenter',doNo);
+document.getElementById('nB').addEventListener('click',doNo);
+function doNo(){
+  var b=document.getElementById('nB'),t=document.getElementById('dT');
+  dn++;
+  b.style.transform='translate('+(Math.random()-0.5)*180+'px,'+(Math.random()-0.5)*100+'px)';
+  t.textContent=dm[(dn-1)%dm.length];
+  if(dn>5)b.style.opacity=Math.max(0.05,1-dn*0.14);
+  if(dn>8){b.textContent='🥺';b.style.opacity='0.03';}
+}
+
+document.getElementById('yB').addEventListener('click',doYes);
+function doYes(){
+  var i;
+  for(i=0;i<60;i++){(function(d){setTimeout(function(){mkC()},d*18)})(i)}
+  for(i=0;i<20;i++){(function(d){setTimeout(function(){mkH()},d*50)})(i)}
+  setTimeout(function(){
+    document.getElementById('s1').style.display='none';
+    document.getElementById('s2').style.display='block';
+    build();
+    ticker();
+    setInterval(function(){if(Math.random()>0.5)mkH()},3000);
+  },500);
+}
+
+function mkC(){
+  var e=document.createElement('div');e.className='px pxf';
+  e.style.left=Math.random()*100+'vw';
+  e.textContent=['💗','🩷','✨','💕','🎀','💌','♥','💖'][Math.floor(Math.random()*8)];
+  e.style.fontSize=(Math.random()*14+10)+'px';
+  e.style.animationDuration=(Math.random()*2+2)+'s';
+  document.body.appendChild(e);setTimeout(function(){e.remove()},4500);
+}
+
+function mkH(){
+  var e=document.createElement('div');e.className='px pxr';
+  e.style.left=Math.random()*100+'vw';
+  e.textContent=['💗','💕','🩷','💖','♥️'][Math.floor(Math.random()*5)];
+  e.style.fontSize=(Math.random()*14+10)+'px';
+  e.style.animationDuration=(Math.random()*2+3)+'s';
+  document.body.appendChild(e);setTimeout(function(){e.remove()},5000);
+}
+
+var captions = [
+  {tag:'Hudson Williams',cap:'That face. That\'s the Valentine.',sk:'💋',sk2:'🩷'},
+  {tag:'Heated Rivalry',cap:'The chemistry that melted the ice',sk:'🔥',sk2:'💕'},
+  {tag:'Shane Hollander',cap:'Secret love never looked this good',sk:'💗',sk2:'✨'},
+  {tag:'Valentine\'s MVP',cap:'Certified heartbreaker since 2025',sk:'😍',sk2:'💋'},
+  {tag:'On the Ice',cap:'Rivals on the rink, valentines at heart',sk:'🏒',sk2:'❤️'},
+  {tag:'The Look™',cap:'The microexpressions that ended us all',sk:'💗',sk2:'🎀'},
+  {tag:'Game Day',cap:'Hockey husband material',sk:'💋',sk2:'🏆'},
+  {tag:'Golden Boy',cap:'From Kamloops to your Valentine\'s card',sk:'✨',sk2:'💕'},
+  {tag:'That Smile',cap:'Reason #847 to be his Valentine',sk:'🥰',sk2:'💗'},
+];
+
+function mkPhoto(idx){
+  var c = captions[idx % captions.length];
+  var src = userPhotos[idx % userPhotos.length];
+  return '<div class="pp"><img src="'+src+'" alt="Hudson Williams"><div class="po"><div class="pt">'+c.tag+'</div><div class="pc">'+c.cap+'</div></div><span class="ps">'+c.sk+'</span><span class="ps2">'+c.sk2+'</span></div>';
+}
+
+function build(){
+  var g=document.getElementById('grd');
+  var numPhotos = userPhotos.length;
+  var photoIdx = 0;
+  var pins=[
+    {t:'h',h:'<div class="ph"><h1>Hudson Said Yes!! 💗</h1><span>your valentine\'s board</span></div>'},
+    {t:'i'},
+    {t:'b',h:'<div class="pb"><div class="pe">🏒💕</div><h2>Dear Hudson Williams,</h2><p>Thank you for being the most adorable Shane Hollander to ever exist. This Valentine\'s card is legally binding. You\'re stuck with us now. 💗</p></div>'},
+    {t:'n',h:'<div class="pn"><div class="nh">📌 pinned note</div><div class="nt">Things Hudson did that made me fall in love:<br>• played Shane Hollander<br>• existed<br>• smiled<br>• carried the Olympic torch<br>• tap danced at the Golden Globes<br>• <b>breathed, probably</b></div></div>'},
+    {t:'i'},
+    {t:'q',h:'<div class="pq"><p>"What that guy does with his face tells a whole story" — Rachel Reid on Hudson Williams 💫</p></div>'},
+    {t:'i'},
+    {t:'f',h:'<div class="pf"><div class="fl">✨ HUDSON FACT</div><div class="ft">Born <b>February 13</b> in Kamloops, BC. Literally a <b>Valentine\'s baby</b>. The universe said "this one is for the romantics" 💗</div></div>'},
+    {t:'n',h:'<div class="pn"><div class="nh">💌 love letter draft #47</div><div class="nt">Dear Hudson, I know you went from waiting tables at the <b>Old Spaghetti Factory</b> to the Golden Globes in <b>Giorgio Armani</b> and honestly? That\'s the most romantic origin story ever. 🥹</div></div>'},
+    {t:'i'},
+    {t:'f',h:'<div class="pf"><div class="fl">🎬 DID YOU KNOW</div><div class="ft">Their show got a <b>perfect 10 on IMDB</b>, tying with Breaking Bad\'s Ozymandias. Hudson described Connor as having an <b>"inexplicable X-factor"</b> 🤯</div></div>'},
+    {t:'i'},
+    {t:'q',h:'<div class="pq"><p>He opened Dsquared2 at Milan Fashion Week in flat boots because he "couldn\'t walk in heels" and that is the most adorable thing ever 🥺👢</p></div>'},
+    {t:'i'},
+    {t:'n',h:'<div class="pn"><div class="nh">📝 valentine checklist</div><div class="nt">☑️ Devastatingly handsome<br>☑️ Can act (like, REALLY act)<br>☑️ Carried the Olympic torch 🔥<br>☑️ Tap dances on red carpets<br>☑️ Valentine\'s baby (Feb 13!!)<br>☑️ <b>My Valentine forever 💗</b></div></div>'},
+    {t:'i'},
+    {t:'f',h:'<div class="pf"><div class="fl">💕 CUTE FACT</div><div class="ft">Hudson brought his <b>mom</b> as his date to the Toronto premiere. He said representing his Asian-Canadian heritage <b>"meant a lot"</b> to both of them. 🥹</div></div>'},
+    {t:'i'},
+    {t:'b',h:'<div class="pb"><div class="pe">🧸💌</div><h2>Why We Love Hudson</h2><p>He reads books & watches movies to "absorb art before expending it." He journals. He keeps friends close. He says "how you show up as a person matters more than anything." 💗</p></div>'},
+    {t:'i'},
+    {t:'q',h:'<div class="pq"><p>"96% on Rotten Tomatoes. This valentine? Also perfect." — me, being delusional but correct 💅✨</p></div>'},
+    {t:'n',h:'<div class="pn"><div class="nh">🎀 final message</div><div class="nt">Hudson Williams, if you\'re reading this somehow: <b>happy Valentine\'s Day</b>. You\'ve made millions of people feel seen and joyful. That\'s the most romantic thing anyone could do. <b>We love you!! 💗💗💗</b></div></div>'},
+  ];
+
+  for(var i=0;i<pins.length;i++){
+    var d=document.createElement('div');d.className='p';
+    if(pins[i].t==='i'){
+      d.innerHTML=mkPhoto(photoIdx);
+      photoIdx++;
+    } else {
+      d.innerHTML=pins[i].h;
+    }
+    g.appendChild(d);
+    (function(el,delay){setTimeout(function(){el.classList.add('v')},delay)})(d,80+i*70);
+  }
+}
+
+var tm=["Hudson Williams, you are officially our Valentine 💗","Shane Hollander walked so our hearts could run 🏒","From Kamloops to our hearts — the Hudson pipeline ✨","A Valentine's baby who became everyone's Valentine 💕","96% on Rotten Tomatoes, 100% in our hearts 🩷","Old Spaghetti Factory to Armani — the glow up 💗","This card has more yearning than all of Heated Rivalry","Happy Valentine's Day to Hudson Williams ONLY 💗"];
+var ti=0;
+function ticker(){
+  var e=document.getElementById('tP');
+  function nx(){e.style.opacity='0';setTimeout(function(){e.textContent=tm[ti%tm.length];e.style.opacity='1';ti++},350)}
+  nx();setInterval(nx,4000);
+}
+</script>
+</body>
+</html>
